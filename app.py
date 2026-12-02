@@ -12,6 +12,19 @@ from signlib import LandmarkExtractor, Segmenter, Predictor, resize_w, crop_roi
 st.set_page_config(page_title="Sign Language Recognition", page_icon="🤟", layout="wide")
 
 
+def get_ice_servers():
+    if "turn" in st.secrets:
+        return [
+            {"urls": ["stun:stun.l.google.com:19302"]},
+            {
+                "urls": list(st.secrets["turn"]["urls"]),
+                "username": st.secrets["turn"]["username"],
+                "credential": st.secrets["turn"]["credential"],
+            },
+        ]
+    return [{"urls": ["stun:stun.l.google.com:19302"]}]
+
+
 @lru_cache(maxsize=1)
 def get_predictor():
     return Predictor(C.MODEL_PATH)
@@ -138,7 +151,7 @@ if mode == "Live webcam":
         ctx = webrtc_streamer(
             key="sign", mode=WebRtcMode.SENDRECV, video_processor_factory=SignProcessor,
             media_stream_constraints={"video": {"width": 640, "height": 480}, "audio": False},
-            rtc_configuration={"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]},
+            rtc_configuration={"iceServers": get_ice_servers()},
             async_processing=True)
     with c2:
         target = reference_panel()
